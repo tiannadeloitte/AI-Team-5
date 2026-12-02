@@ -64,11 +64,22 @@ interface NominatimResult {
 
 // Plain viewbox biasing (bounded=0) turned out too blunt: it pulled genuinely
 // different cities (e.g. "manchester") toward an obscure London street of the
-// same name, overriding the real, far-more-important global match. Instead:
-// take Nominatim's own unbiased ranking of several candidates, and only prefer
-// a London one over the top result when it's a genuinely close competitor by
-// importance (e.g. "camden" -> Camden NJ 0.58 vs London Camden 0.566 — a real
-// tie) rather than an obscure long-tail match (e.g. a side street vs a whole city).
+// same name, overriding the real, far-more-important global match.
+//
+// A relative "importance gap vs the top result" heuristic was tried next, but
+// also broke: "richmond"'s top global match is Richmond, Virginia (a US state
+// capital, importance ~0.67) while Richmond upon Thames (importance ~0.55) is a
+// real, well-known place that simply isn't *that* dominant a hit — a 0.1 gap
+// was too strict and wrongly rejected it.
+//
+// Current approach: take Nominatim's own unbiased ranking of several candidates,
+// and prefer a London-area one over the top result whenever it clears an
+// ABSOLUTE importance floor (indicating a genuine town/borough/neighbourhood,
+// not a minor street/POI coincidentally sharing the name) — regardless of how
+// dominant the top global result happens to be. Real cities/boroughs anywhere
+// in the world typically score importance >= 0.4; obscure streets/POIs don't.
+const LONDON_CANDIDATE_IMPORTANCE_FLOOR = 0.4;
+
 export async function geocodeLocation(location: string): Promise<Coordinates | null> {
   const url = `${NOMINATIM_URL}?q=${encodeURIComponent(location)}&format=jsonv2&limit=8`;
   const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
@@ -80,11 +91,10 @@ export async function geocodeLocation(location: string): Promise<Coordinates | n
   const topCoords: Coordinates = { lat: parseFloat(top.lat), lon: parseFloat(top.lon) };
   if (distanceKm(topCoords, LONDON_CENTER) <= 40) return topCoords;
 
-  const topImportance = top.importance ?? 0;
   const londonCandidate = data
     .slice(1)
     .map((r) => ({ coords: { lat: parseFloat(r.lat), lon: parseFloat(r.lon) }, importance: r.importance ?? 0 }))
-    .find((r) => distanceKm(r.coords, LONDON_CENTER) <= 40 && topImportance - r.importance <= 0.1);
+    .find((r) => distanceKm(r.coords, LONDON_CENTER) <= 40 && r.importance >= LONDON_CANDIDATE_IMPORTANCE_FLOOR);
 
   return londonCandidate ? londonCandidate.coords : topCoords;
 }
