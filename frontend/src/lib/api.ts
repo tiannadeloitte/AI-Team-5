@@ -95,3 +95,26 @@ export async function getRecommendation(interests: string, location: string): Pr
   }
   return res.json();
 }
+
+export interface UserProfile {
+  interests?: string;
+  location?: string;
+}
+
+export async function getUserProfile(): Promise<UserProfile | null> {
+  const res = await fetch(`${API_URL}/api/recommendation/profile`);
+  if (!res.ok) throw new Error('Failed to load profile');
+  const data = await res.json();
+  return data.profile as UserProfile | null;
+}
+
+export async function setUserProfile(profile: UserProfile): Promise<UserProfile | null> {
+  const res = await fetch(`${API_URL}/api/recommendation/profile`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(profile),
+  });
+  if (!res.ok) throw new Error('Failed to save profile');
+  const data = await res.json();
+  return data.profile as UserProfile | null;
+}

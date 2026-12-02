@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { classifyInterestCategory, generatePlaceRecommendation, correctLocationSpelling } from '../claude';
 import { geocodeLocation, findNearbyPlace, getFallbackPlace } from '../places';
-import { setUserProfile, userProfile } from '../store';
+import { setUserProfile, userProfile, challenges } from '../store';
 
 const router = Router();
 
@@ -59,6 +59,20 @@ router.post('/', async (req, res) => {
 });
 
 router.get('/profile', (_req, res) => {
+  res.json({ profile: userProfile });
+});
+
+// Lets the Challenges tab collect "where are you / what are your goals" directly,
+// without forcing a place search. Clears any cached challenges so the next fetch
+// regenerates them using the fresh context.
+router.post('/profile', (req, res) => {
+  const { interests, location } = req.body as { interests?: string; location?: string };
+  if (!interests && !location) {
+    res.status(400).json({ error: 'interests or location is required' });
+    return;
+  }
+  setUserProfile({ interests, location });
+  challenges.length = 0;
   res.json({ profile: userProfile });
 });
 

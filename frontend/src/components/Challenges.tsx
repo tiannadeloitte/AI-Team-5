@@ -1,19 +1,44 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Target, CheckCircle2, PartyPopper } from 'lucide-react';
-import { getChallenges, completeChallenge, type Challenge } from '@/lib/api';
+import { Target, CheckCircle2, PartyPopper, MapPin, Sparkles } from 'lucide-react';
+import { getChallenges, completeChallenge, getUserProfile, setUserProfile, type Challenge } from '@/lib/api';
 
 export default function Challenges() {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [loading, setLoading] = useState(true);
   const [reward, setReward] = useState<string | null>(null);
+  const [needsProfile, setNeedsProfile] = useState(false);
+  const [area, setArea] = useState('');
+  const [goals, setGoals] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    getChallenges()
-      .then(setChallenges)
-      .finally(() => setLoading(false));
+    getUserProfile().then((profile) => {
+      if (profile?.interests || profile?.location) {
+        getChallenges()
+          .then(setChallenges)
+          .finally(() => setLoading(false));
+      } else {
+        setNeedsProfile(true);
+        setLoading(false);
+      }
+    });
   }, []);
+
+  async function handleStart() {
+    if (!area.trim() && !goals.trim()) return;
+    setSubmitting(true);
+    try {
+      await setUserProfile({ interests: goals.trim(), location: area.trim() });
+      setNeedsProfile(false);
+      setLoading(true);
+      setChallenges(await getChallenges());
+    } finally {
+      setSubmitting(false);
+      setLoading(false);
+    }
+  }
 
   async function handleComplete(id: string) {
     const result = await completeChallenge(id);
@@ -23,6 +48,45 @@ export default function Challenges() {
   }
 
   const completedCount = challenges.filter((c) => c.status === 'complete').length;
+
+  if (needsProfile) {
+    return (
+      <div className="glass-panel rounded-3xl p-5 space-y-3 brand-glow-ring animate-fade-in-up">
+        <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <Target className="h-4 w-4 text-teal" />
+          Let&apos;s find you some comfort-zone challenges
+        </div>
+        <p className="text-xs text-ink-dim -mt-2">Two quick questions, then Compass will tailor them for you.</p>
+
+        <div className="relative">
+          <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-dim" />
+          <input
+            className="w-full bg-panel-2 border border-border-soft rounded-2xl pl-10 pr-4 py-3 text-sm text-ink placeholder:text-ink-dim outline-none focus:border-teal transition-colors"
+            placeholder="Where are you? (e.g. Shoreditch, London)"
+            value={area}
+            onChange={(e) => setArea(e.target.value)}
+          />
+        </div>
+        <div className="relative">
+          <Sparkles className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-dim" />
+          <input
+            className="w-full bg-panel-2 border border-border-soft rounded-2xl pl-10 pr-4 py-3 text-sm text-ink placeholder:text-ink-dim outline-none focus:border-teal transition-colors"
+            placeholder="What do you want to get out of today? (e.g. meet people, try new food)"
+            value={goals}
+            onChange={(e) => setGoals(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleStart()}
+          />
+        </div>
+        <button
+          onClick={handleStart}
+          disabled={submitting}
+          className="w-full rounded-2xl bg-gradient-to-r from-teal to-coral text-background px-4 py-3 text-sm font-bold disabled:opacity-40 transition-transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+        >
+          {submitting ? 'Thinking…' : 'Get my challenges'}
+        </button>
+      </div>
+    );
+  }
 
   if (loading) {
     return <p className="text-sm text-ink-dim text-center py-6">Dreaming up some challenges for you…</p>;
