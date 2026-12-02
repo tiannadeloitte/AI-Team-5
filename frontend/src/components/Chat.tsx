@@ -4,6 +4,38 @@ import { useState } from 'react';
 import { Compass, Send, User } from 'lucide-react';
 import { sendChatMessage, type ChatMessage } from '@/lib/api';
 
+// Minimal, safe markdown: only **bold** and [text](url) links — no raw HTML
+// injection risk, since we build explicit React elements rather than using
+// dangerouslySetInnerHTML.
+function renderRich(text: string) {
+  const parts: React.ReactNode[] = [];
+  const regex = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*]+)\*\*/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) parts.push(text.slice(lastIndex, match.index));
+    if (match[1] && match[2]) {
+      parts.push(
+        <a
+          key={key++}
+          href={match[2]}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline decoration-dotted text-teal-soft hover:text-teal font-semibold"
+        >
+          {match[1]} ↗
+        </a>
+      );
+    } else if (match[3]) {
+      parts.push(<strong key={key++}>{match[3]}</strong>);
+    }
+    lastIndex = regex.lastIndex;
+  }
+  if (lastIndex < text.length) parts.push(text.slice(lastIndex));
+  return parts;
+}
+
 export default function Chat() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -64,7 +96,7 @@ export default function Chat() {
                   : 'bg-panel-2 border border-border-soft text-ink rounded-bl-md'
               }`}
             >
-              {m.content}
+              {m.role === 'assistant' ? renderRich(m.content) : m.content}
             </div>
             {m.role === 'user' && (
               <div className="h-7 w-7 rounded-full bg-panel-2 border border-border-soft flex items-center justify-center shrink-0">

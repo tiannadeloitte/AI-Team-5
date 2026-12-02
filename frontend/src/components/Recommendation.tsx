@@ -109,7 +109,7 @@ export default function Recommendation() {
         </div>
       )}
 
-      <CreatorDiscovery />
+      <CreatorDiscovery location={location} />
     </div>
   );
 }

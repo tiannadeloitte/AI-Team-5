@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Camera, Compass } from 'lucide-react';
 import SimulatedBadge from './SimulatedBadge';
+import { getRecommendation, type RecommendationResult } from '@/lib/api';
 
 interface CreatorResult {
   id: string;
@@ -59,10 +60,32 @@ const EXAMPLE_QUERIES = [
   'Restaurants recommended by Portuguese influencers in Tokyo',
 ];
 
-export default function CreatorDiscovery() {
+export default function CreatorDiscovery({ location }: { location: string }) {
   const [query, setQuery] = useState('');
   const [ranked, setRanked] = useState<CreatorResult[]>(RESULTS);
   const [saved, setSaved] = useState<Set<string>>(new Set());
+
+  const [pasted, setPasted] = useState('');
+  const [pasteResult, setPasteResult] = useState<RecommendationResult | null>(null);
+  const [pasteLoading, setPasteLoading] = useState(false);
+  const [pasteError, setPasteError] = useState<string | null>(null);
+
+  async function handlePasteSubmit() {
+    if (!pasted.trim() || !location.trim() || pasteLoading) return;
+    setPasteLoading(true);
+    setPasteError(null);
+    try {
+      // Your own real Instagram text (caption/bio you copied yourself) is fed
+      // straight into the real recommendation engine as the "interests" signal —
+      // no Instagram API or scraping involved, just content you hand-carried.
+      setPasteResult(await getRecommendation(pasted.trim(), location.trim()));
+    } catch (err) {
+      setPasteError(err instanceof Error ? err.message : 'Could not get a recommendation. Try again.');
+      setPasteResult(null);
+    } finally {
+      setPasteLoading(false);
+    }
+  }
 
   function runSearch(q: string) {
     setQuery(q);
@@ -154,6 +177,44 @@ export default function CreatorDiscovery() {
           {saved.size} {saved.size === 1 ? 'pick' : 'picks'} saved — find them anytime from this search.
         </p>
       )}
+
+      <div className="mt-4 pt-4 border-t border-border-soft space-y-2">
+        <div className="flex items-center gap-1.5">
+          <Camera className="h-3.5 w-3.5 text-coral" />
+          <h4 className="text-sm font-semibold text-ink">Paste from your own Instagram</h4>
+        </div>
+        <p className="text-[11px] text-ink-dim">
+          Copy a caption or bio you like from instagram.com and paste it here — this uses the real
+          recommendation engine, not demo content.
+        </p>
+        <textarea
+          className="w-full bg-panel-2 border border-border-soft rounded-2xl px-3 py-2 text-sm text-ink placeholder:text-ink-dim outline-none focus:border-teal transition-colors resize-none"
+          placeholder="Paste a caption, bio, or post text…"
+          value={pasted}
+          onChange={(e) => setPasted(e.target.value)}
+          rows={2}
+        />
+        <button
+          onClick={handlePasteSubmit}
+          disabled={!pasted.trim() || !location.trim() || pasteLoading}
+          className="w-full rounded-2xl bg-gradient-to-r from-teal to-coral text-background px-4 py-2 text-sm font-bold disabled:opacity-40 transition-transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+        >
+          {pasteLoading ? 'Thinking…' : 'Get a real recommendation from this'}
+        </button>
+        {!location.trim() && pasted.trim() && (
+          <p className="text-[11px] text-coral-soft">Set a location above first.</p>
+        )}
+        {pasteError && <p className="text-[11px] text-coral-soft">{pasteError}</p>}
+        {pasteResult && (
+          <div className="rounded-2xl border border-teal/30 bg-teal/10 p-3 animate-pop">
+            <div className="flex items-center gap-2 mb-1">
+              <Compass className="h-3.5 w-3.5 text-teal shrink-0" />
+              <span className="text-xs font-bold text-ink">{pasteResult.place.name}</span>
+            </div>
+            <p className="text-xs text-ink leading-snug">{pasteResult.recommendation}</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
