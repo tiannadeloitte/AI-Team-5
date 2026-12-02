@@ -16,11 +16,9 @@ export interface Challenge {
   status: 'pending' | 'complete';
 }
 
-export interface SocialProfile {
-  name?: string;
-  email?: string;
-  mediaSummary?: string;
-  connectedAt?: string;
+export interface UserProfile {
+  interests?: string;
+  location?: string;
 }
 
 const now = Date.now();
@@ -51,8 +49,8 @@ export const feedPosts: FeedPost[] = [
 
 export const challenges: Challenge[] = [];
 
-export let socialProfile: SocialProfile | null = null;
+export let userProfile: UserProfile | null = null;
 
-export function setSocialProfile(profile: SocialProfile): void {
-  socialProfile = profile;
+export function setUserProfile(profile: UserProfile): void {
+  userProfile = profile;
 }

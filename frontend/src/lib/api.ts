@@ -67,26 +67,29 @@ export async function completeChallenge(
   return res.json();
 }
 
-export interface SocialProfile {
-  name?: string;
-  email?: string;
-  mediaSummary?: string;
-  connectedAt?: string;
+export interface Place {
+  name: string;
+  category: string;
+  lat: number;
+  lon: number;
+  address?: string;
 }
 
-export async function getSocialProfile(): Promise<SocialProfile | null> {
-  const res = await fetch(`${API_URL}/api/social/profile`);
-  if (!res.ok) throw new Error('Failed to load profile');
-  const data = await res.json();
-  return data.profile as SocialProfile | null;
+export interface RecommendationResult {
+  recommendation: string;
+  place: Place;
+  personalized: boolean;
 }
 
-export async function getRecommendation(): Promise<{ recommendation: string; personalized: boolean }> {
-  const res = await fetch(`${API_URL}/api/social/recommendation`);
-  if (!res.ok) throw new Error('Failed to load recommendation');
+export async function getRecommendation(interests: string, location: string): Promise<RecommendationResult> {
+  const res = await fetch(`${API_URL}/api/recommendation`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ interests, location }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error || 'Failed to load recommendation');
+  }
   return res.json();
-}
-
-export function connectSocialUrl(): string {
-  return `${API_URL}/api/social/connect`;
 }

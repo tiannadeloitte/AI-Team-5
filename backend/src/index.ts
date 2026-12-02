@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import chatRouter from './routes/chat';
 import feedRouter from './routes/feed';
 import challengesRouter from './routes/challenges';
-import socialRouter from './routes/social';
+import recommendationRouter from './routes/recommendation';
 
 dotenv.config();
 
@@ -19,7 +19,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/chat', chatRouter);
 app.use('/api/feed', feedRouter);
 app.use('/api/challenges', challengesRouter);
-app.use('/api/social', socialRouter);
+app.use('/api/recommendation', recommendationRouter);
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {

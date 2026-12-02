@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { CATEGORY_LIST, type Place } from './places';
 
 // Reads ANTHROPIC_API_KEY from the environment (.env) automatically.
 const client = new Anthropic();
@@ -34,19 +35,34 @@ export async function askCompanion(
   return extractText(response.content);
 }
 
-export async function generateRecommendation(profileSummary: string): Promise<string> {
+export async function classifyInterestCategory(interests: string): Promise<string> {
+  const response = await client.messages.create({
+    model: MODEL,
+    max_tokens: 20,
+    output_config: { effort: 'low' },
+    system: `Classify the traveller's stated interest into exactly one of these categories. Reply
+with ONLY the single matching word, nothing else: ${CATEGORY_LIST.join(', ')}.`,
+    messages: [{ role: 'user', content: interests }],
+  });
+  const text = extractText(response.content).trim().toLowerCase();
+  return CATEGORY_LIST.includes(text) ? text : 'restaurant';
+}
+
+export async function generatePlaceRecommendation(interests: string, place: Place): Promise<string> {
   const response = await client.messages.create({
     model: MODEL,
     max_tokens: 512,
     output_config: { effort: 'low' },
-    system: `You generate a single tailored recommendation (a restaurant or activity) for a solo
-traveller using Travel Companion, based on their social profile/interest summary. Reply with 2-3
-sentences: the recommendation, and a brief reason it fits them specifically. Do not use a generic
-"top things to do" tone — make it feel personal.`,
+    system: `You write a single warm, specific recommendation for a solo traveller using Travel
+Companion. You're given a real nearby place (found via OpenStreetMap) and the traveller's stated
+interests. Reply with 2-3 sentences naming the specific place and explaining why it fits them.
+Do not invent details about the place beyond its name/address/category — keep it grounded.`,
     messages: [
       {
         role: 'user',
-        content: `Traveller profile/interest summary:\n${profileSummary}\n\nGive one tailored recommendation.`,
+        content: `Traveller's stated interests: ${interests}\nReal nearby place: ${place.name}${
+          place.address ? ` (${place.address})` : ''
+        }, category: ${place.category}\n\nWrite the recommendation.`,
       },
     ],
   });

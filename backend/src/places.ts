@@ -1,0 +1,124 @@
+// OpenStreetMap integration — free, keyless, no account/billing required.
+// Nominatim: geocoding (turn a place name into coordinates).
+// Overpass: querying real points of interest near those coordinates.
+// Usage policy requires a descriptive User-Agent identifying the app (no personal contact info needed).
+
+const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
+// The public Overpass API is shared infrastructure and occasionally returns 502
+// "at capacity" under load. Try a short list of public mirrors in order so a
+// single overloaded instance doesn't take down the live demo.
+const OVERPASS_URLS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.openstreetmap.ru/api/interpreter',
+];
+const USER_AGENT = 'TravelCompanionApp-Hackathon/1.0 (educational hackathon project)';
+
+export interface Coordinates {
+  lat: number;
+  lon: number;
+}
+
+export interface Place {
+  name: string;
+  category: string;
+  lat: number;
+  lon: number;
+  address?: string;
+}
+
+// Fixed, well-tagged OSM categories — keeps the Overpass query deterministic
+// rather than relying on free-form LLM output to build a query string.
+const CATEGORY_TAGS: Record<string, { key: string; value: string }> = {
+  restaurant: { key: 'amenity', value: 'restaurant' },
+  cafe: { key: 'amenity', value: 'cafe' },
+  bar: { key: 'amenity', value: 'bar' },
+  museum: { key: 'tourism', value: 'museum' },
+  park: { key: 'leisure', value: 'park' },
+  art_gallery: { key: 'tourism', value: 'gallery' },
+  viewpoint: { key: 'tourism', value: 'viewpoint' },
+  marketplace: { key: 'amenity', value: 'marketplace' },
+  theatre: { key: 'amenity', value: 'theatre' },
+};
+
+export const CATEGORY_LIST = Object.keys(CATEGORY_TAGS);
+
+export async function geocodeLocation(location: string): Promise<Coordinates | null> {
+  const url = `${NOMINATIM_URL}?q=${encodeURIComponent(location)}&format=json&limit=1`;
+  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+  if (!res.ok) return null;
+  const data = (await res.json()) as Array<{ lat: string; lon: string }>;
+  const first = data[0];
+  if (!first) return null;
+  return { lat: parseFloat(first.lat), lon: parseFloat(first.lon) };
+}
+
+interface OverpassElement {
+  lat?: number;
+  lon?: number;
+  center?: { lat: number; lon: number };
+  tags?: Record<string, string>;
+}
+
+async function queryOverpass(query: string): Promise<{ elements: OverpassElement[] } | null> {
+  for (const url of OVERPASS_URLS) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain', 'User-Agent': USER_AGENT },
+        body: query,
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!res.ok) {
+        console.warn(`Overpass mirror ${url} returned ${res.status}, trying next mirror`);
+        continue;
+      }
+      return (await res.json()) as { elements: OverpassElement[] };
+    } catch (err) {
+      console.warn(`Overpass mirror ${url} failed, trying next mirror:`, err instanceof Error ? err.message : err);
+    }
+  }
+  return null;
+}
+
+async function searchAtRadius(
+  category: string,
+  coords: Coordinates,
+  radiusMeters: number
+): Promise<Place | null> {
+  const tag = CATEGORY_TAGS[category] ?? { key: 'amenity', value: 'restaurant' };
+  const query = `[out:json][timeout:25];(node["${tag.key}"="${tag.value}"](around:${radiusMeters},${coords.lat},${coords.lon});way["${tag.key}"="${tag.value}"](around:${radiusMeters},${coords.lat},${coords.lon}););out center 8;`;
+
+  const data = await queryOverpass(query);
+  if (!data) return null;
+
+  const named = (data.elements ?? []).filter((el) => el.tags?.name);
+  if (!named.length) return null;
+
+  const el = named[Math.floor(Math.random() * named.length)];
+  if (!el) return null;
+
+  const lat = el.lat ?? el.center?.lat;
+  const lon = el.lon ?? el.center?.lon;
+  if (lat === undefined || lon === undefined || !el.tags?.name) return null;
+
+  const addrParts = [el.tags['addr:housenumber'], el.tags['addr:street']].filter(Boolean);
+
+  return {
+    name: el.tags.name,
+    category,
+    lat,
+    lon,
+    address: addrParts.length ? addrParts.join(' ') : undefined,
+  };
+}
+
+// Tries a tight radius first (more locally relevant), then widens if nothing is
+// found — reduces false "nothing nearby" results without inventing fake places.
+export async function findNearbyPlace(category: string, coords: Coordinates): Promise<Place | null> {
+  for (const radius of [2000, 5000]) {
+    const place = await searchAtRadius(category, coords, radius);
+    if (place) return place;
+  }
+  return null;
+}

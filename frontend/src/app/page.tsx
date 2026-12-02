@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Chat from '@/components/Chat';
-import ConnectSocial from '@/components/ConnectSocial';
+import Recommendation from '@/components/Recommendation';
 import Feed from '@/components/Feed';
 import Challenges from '@/components/Challenges';
 
@@ -41,7 +41,7 @@ export default function Home() {
 
       <main className="max-w-2xl mx-auto px-6 pb-12 pt-4">
         {tab === 'chat' && <Chat />}
-        {tab === 'recs' && <ConnectSocial />}
+        {tab === 'recs' && <Recommendation />}
         {tab === 'feed' && <Feed />}
         {tab === 'challenges' && <Challenges />}
       </main>
