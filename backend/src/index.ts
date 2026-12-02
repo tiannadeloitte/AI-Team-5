@@ -1,6 +1,10 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import chatRouter from './routes/chat';
+import feedRouter from './routes/feed';
+import challengesRouter from './routes/challenges';
+import socialRouter from './routes/social';
 
 dotenv.config();
 
@@ -12,7 +16,10 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
 
-// TODO: add feature routes + Claude API integration once PRD is locked
+app.use('/api/chat', chatRouter);
+app.use('/api/feed', feedRouter);
+app.use('/api/challenges', challengesRouter);
+app.use('/api/social', socialRouter);
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
