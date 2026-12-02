@@ -14,9 +14,15 @@ export default function Chat() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function handleSend() {
-    const text = input.trim();
-    if (!text || loading) return;
+  const SUGGESTED_PROMPTS = [
+    'Is it safe to walk around here at night?',
+    "What's something good to do today?",
+    "I'm nervous about eating alone — any tips?",
+    'Help me feel more confident exploring solo',
+  ];
+
+  async function sendMessage(text: string) {
+    if (!text.trim() || loading) return;
 
     const nextMessages: ChatMessage[] = [...messages, { role: 'user', content: text }];
     setMessages(nextMessages);
@@ -35,6 +41,8 @@ export default function Chat() {
       setLoading(false);
     }
   }
+
+  const handleSend = () => sendMessage(input);
 
   return (
     <div className="flex flex-col h-[70vh] max-h-[36rem] glass-panel rounded-3xl overflow-hidden brand-glow-ring">
@@ -76,6 +84,19 @@ export default function Chat() {
           </div>
         )}
       </div>
+      {messages.length === 1 && (
+        <div className="flex flex-wrap gap-1.5 px-3 pt-1 pb-2 border-t border-border-soft bg-panel/60">
+          {SUGGESTED_PROMPTS.map((p) => (
+            <button
+              key={p}
+              onClick={() => sendMessage(p)}
+              className="text-xs px-3 py-1.5 rounded-full bg-panel-2 border border-border-soft text-ink-dim hover:text-teal hover:border-teal transition-colors cursor-pointer"
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex gap-2 p-3 border-t border-border-soft bg-panel/60">
         <input
           className="flex-1 bg-panel-2 border border-border-soft rounded-full px-4 py-2.5 text-sm text-ink placeholder:text-ink-dim outline-none focus:border-teal transition-colors"

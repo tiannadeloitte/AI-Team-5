@@ -22,6 +22,8 @@ export interface FeedPost {
   category: 'safety' | 'event' | 'gathering';
   location: string;
   createdAt: string;
+  lat?: number;
+  lon?: number;
 }
 
 export async function getFeed(): Promise<FeedPost[]> {

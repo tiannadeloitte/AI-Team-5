@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { ShieldAlert, PartyPopper, Users, MapPin, Send } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { getFeed, postToFeed, type FeedPost } from '@/lib/api';
+
+// Leaflet touches `window` at import time, which breaks Next.js's server render
+// of this client component — load it client-side only.
+const FeedMap = dynamic(() => import('./FeedMap'), {
+  ssr: false,
+  loading: () => <div className="h-48 w-full rounded-2xl glass-panel animate-pulse" />,
+});
 
 const CATEGORY_META: Record<FeedPost['category'], { label: string; icon: typeof ShieldAlert; className: string }> = {
   safety: { label: 'Safety', icon: ShieldAlert, className: 'bg-coral/15 text-coral-soft border-coral/30' },
@@ -63,7 +71,7 @@ export default function Feed() {
           <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-dim" />
           <input
             className="w-full bg-panel-2 border border-border-soft rounded-2xl pl-10 pr-4 py-2.5 text-sm text-ink placeholder:text-ink-dim outline-none focus:border-teal transition-colors"
-            placeholder="Location (e.g. Old Town)"
+            placeholder="Location (e.g. Camden Market)"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
           />
@@ -88,6 +96,7 @@ export default function Feed() {
         <p className="text-sm text-ink-dim text-center py-6">Loading feed…</p>
       ) : (
         <div className="space-y-3">
+          {posts.length > 0 && <FeedMap posts={posts} />}
           {posts.map((p, i) => {
             const meta = CATEGORY_META[p.category];
             const Icon = meta.icon;

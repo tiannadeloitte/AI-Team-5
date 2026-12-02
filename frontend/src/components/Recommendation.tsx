@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Sparkles, MapPin, Compass, AlertCircle } from 'lucide-react';
 import { getRecommendation, type RecommendationResult } from '@/lib/api';
+import CreatorDiscovery from './CreatorDiscovery';
 
 export default function Recommendation() {
   const [interests, setInterests] = useState('');
@@ -90,6 +91,8 @@ export default function Recommendation() {
           <p className="text-sm text-ink leading-relaxed mt-3">{result.recommendation}</p>
         </div>
       )}
+
+      <CreatorDiscovery />
     </div>
   );
 }
