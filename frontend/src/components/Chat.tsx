@@ -8,7 +8,7 @@ export default function Chat() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      content: "Hi, I'm Compass — your travel companion. Ask me anything, from safety tips to what to do today.",
+      content: "Hi, I'm Compass — your Go Solo companion. Ask me anything, from safety tips to what to do today.",
     },
   ]);
   const [input, setInput] = useState('');

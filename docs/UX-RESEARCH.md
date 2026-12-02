@@ -1,6 +1,6 @@
 # UX Research Summary
 
-**Project:** Travel Companion
+**Project:** Go Solo
 **Date:** 2026-12-02
 **Prepared by:** Requirements Elicitation Skill (CPUX)
 

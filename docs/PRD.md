@@ -1,6 +1,6 @@
 # Product Requirements Document
 
-**Project:** Travel Companion
+**Project:** Go Solo
 **Version:** 1.0
 **Date:** 2026-12-02
 **Prepared by:** Requirements Elicitation Skill (with the hackathon team)
@@ -12,7 +12,7 @@
 
 ### 1.1 Purpose
 
-Travel Companion is an AI-powered web app that helps anxious, first-time solo travellers feel
+Go Solo is an AI-powered web app that helps anxious, first-time solo travellers feel
 more confident exploring unfamiliar places. It pairs a Claude-powered conversational companion
 with interest-based personalization grounded in real nearby places, real-time peer-sourced local
 intel, and gamified "comfort zone" challenges that nudge users toward meaningful experiences

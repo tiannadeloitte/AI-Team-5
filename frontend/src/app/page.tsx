@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Compass, MessageCircle, Sparkles, Rss, Trophy } from 'lucide-react';
+import { Footprints, MessageCircle, Sparkles, Rss, Trophy } from 'lucide-react';
 import Chat from '@/components/Chat';
 import Recommendation from '@/components/Recommendation';
 import Feed from '@/components/Feed';
@@ -23,14 +23,14 @@ export default function Home() {
     <div className="min-h-screen flex flex-col">
       <header className="sticky top-0 z-10 glass-panel-bottom">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center gap-3">
-          <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-teal to-coral flex items-center justify-center shadow-lg shadow-teal/20 shrink-0">
-            <Compass className="h-5 w-5 text-background" strokeWidth={2.5} />
+          <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-teal to-coral flex items-center justify-center shadow-lg shadow-teal/20 shrink-0 animate-pop">
+            <Footprints className="h-5 w-5 text-background" strokeWidth={2.5} />
           </div>
           <div>
             <h1 className="text-lg font-extrabold tracking-tight brand-gradient-text leading-tight">
-              Travel Companion
+              Go Solo
             </h1>
-            <p className="text-xs text-ink-dim">Your confident guide to travelling solo</p>
+            <p className="text-xs text-ink-dim">Your confident guide to going solo</p>
           </div>
         </div>
 

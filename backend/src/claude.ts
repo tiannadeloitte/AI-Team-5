@@ -7,7 +7,7 @@ const client = new Anthropic();
 const MODEL = 'claude-opus-5-5';
 
 const COMPANION_SYSTEM_PROMPT = `You are "Compass", a warm, reassuring AI travel companion built into the
-Travel Companion app. Your user is an anxious, first-time solo traveller. Your job is to make them feel
+Go Solo app. Your user is an anxious, first-time solo traveller. Your job is to make them feel
 confident and supported — not just informed. Keep responses concise (2-4 sentences unless more detail is
 clearly needed), warm in tone, and practical. Avoid generic travel-blog language. If asked about safety,
 give grounded, specific-feeling guidance rather than vague reassurance.`;
@@ -72,8 +72,8 @@ export async function generatePlaceRecommendation(interests: string, place: Plac
     model: MODEL,
     max_tokens: 512,
     output_config: { effort: 'low' },
-    system: `You write a single warm, specific recommendation for a solo traveller using Travel
-Companion. You're given a real nearby place (found via OpenStreetMap) and the traveller's stated
+    system: `You write a single warm, specific recommendation for a solo traveller using Go Solo.
+You're given a real nearby place (found via OpenStreetMap) and the traveller's stated
 interests. Reply with 2-3 sentences naming the specific place and explaining why it fits them.
 Do not invent details about the place beyond its name/address/category — keep it grounded.`,
     messages: [
@@ -94,7 +94,7 @@ export async function generateChallenges(context: string): Promise<string[]> {
     max_tokens: 512,
     output_config: { effort: 'low' },
     system: `You generate short "comfort zone" challenges for an anxious, first-time solo traveller using
-Travel Companion — small, optional, encouraging nudges (think Pokémon Go: explore the real world for a
+Go Solo — small, optional, encouraging nudges (think Pokémon Go: explore the real world for a
 small win), never high-pressure or patronizing. Reply with exactly 3 challenges, one per line, no
 numbering, no extra commentary.`,
     messages: [

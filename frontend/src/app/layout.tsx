@@ -8,8 +8,8 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Travel Companion",
-  description: "Your confident guide to travelling solo",
+  title: "Go Solo",
+  description: "Your confident guide to going solo",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
