@@ -14,18 +14,18 @@
 
 Travel Companion is an AI-powered web app that helps anxious, first-time solo travellers feel
 more confident exploring unfamiliar places. It pairs a Claude-powered conversational companion
-with live social-signal personalization, real-time peer-sourced local intel, and gamified
-"comfort zone" challenges that nudge users toward meaningful experiences rather than just
-giving them information. Built as a hackathon MVP to demonstrate this concept to a partner
-judging panel.
+with interest-based personalization grounded in real nearby places, real-time peer-sourced local
+intel, and gamified "comfort zone" challenges that nudge users toward meaningful experiences
+rather than just giving them information. Built as a hackathon MVP to demonstrate this concept to
+a partner judging panel.
 
 ### 1.2 Success Criteria
 
 By 3:30pm, the team can demo, live and working (not simulated):
 
 1. A Claude-powered chat that answers travel questions with a warm, reassuring tone.
-2. A live Meta Graph API connection (Facebook/Instagram) producing a recommendation that is
-   visibly tailored to the connected account's real data.
+2. A live OpenStreetMap-backed recommendation: the user states their interests and location,
+   and the app finds and recommends a real, specific nearby place.
 3. A real-time peer feed showing a seeded safety alert, with the ability to post a new entry
    live during the demo.
 4. At least one Comfort Zone Challenge that can be marked complete and produces a visible
@@ -55,11 +55,11 @@ experience.
 
 **Priya, 27, on her first solo trip abroad.** She's excited but nervous — she doesn't know the
 city, isn't sure which areas are safe at night, and feels a bit awkward eating alone or striking
-up conversations with strangers. She follows a lot of food and travel creators on Instagram and
-wishes recommendations actually reflected her taste instead of generic "top 10" lists. She'd
-love to meet other travellers but doesn't know where to find them, and she'd quietly like a
-nudge to do one slightly-outside-her-comfort-zone thing each day — she just needs it to feel
-safe and low-pressure, not childish or gimmicky.
+up conversations with strangers. She has specific tastes (food, music, art) and wishes
+recommendations actually reflected them instead of generic "top 10" lists. She'd love to meet
+other travellers but doesn't know where to find them, and she'd quietly like a nudge to do one
+slightly-outside-her-comfort-zone thing each day — she just needs it to feel safe and
+low-pressure, not childish or gimmicky.
 
 ---
 
@@ -68,7 +68,7 @@ safe and low-pressure, not childish or gimmicky.
 ### 3.1 In Scope
 
 - AI Companion Chat (Claude-powered conversational assistant)
-- Social-Signal Personalized Recommendations (live Meta Graph API connection)
+- Interest-Based Real Place Recommendations (OpenStreetMap-backed, no account connection needed)
 - Real-Time Peer Feed — "Waze for Solo Travellers" (crowdsourced safety/event/gathering posts)
 - Comfort Zone Challenges (lightweight gamification layer)
 
@@ -111,34 +111,38 @@ supportive tone rather than a generic assistant tone.
 
 ---
 
-### 4.2 Social-Signal Personalized Recommendations
+### 4.2 Interest-Based Real Place Recommendations
 
-**Description:** The user connects their own Facebook/Instagram account via a live Meta Graph
-API OAuth flow (team members' own accounts registered as Testers in dev mode). Claude uses the
-real profile/media data returned to generate at least one recommendation (e.g. restaurant or
-activity) that is visibly influenced by that data.
+**Description:** The user tells the companion their interests and current location directly (no
+account connection required). The app geocodes the location and searches OpenStreetMap
+(Nominatim + Overpass) for a real nearby place matching the stated interest, then Claude writes a
+grounded recommendation naming that specific place.
+
+> **Change log:** Originally scoped as a live Meta Graph API (Facebook/Instagram) OAuth
+> connection. Meta's business verification requirement made that infeasible within the
+> hackathon's timeline, so the team replaced it with this OpenStreetMap-based design, which
+> needs no account registration or review and is arguably a stronger demonstration of a genuine,
+> real-time API integration.
 
 **Requirement ref:** FR-02
 **Priority:** Must Have
 
 **Acceptance Criteria:**
 
-- [ ] A user can click "Connect Instagram/Facebook" and complete a real OAuth flow against the
-      Meta Graph API using a registered Tester account.
-- [ ] On successful connection, the app retrieves real profile/media data for that account (not
-      hardcoded).
-- [ ] At least one recommendation is generated that is identifiably different depending on
-      which account's data was used — i.e. it changes based on real input, it isn't static.
-- [ ] If the live connection fails during the demo, a tested fallback path produces a
-      recommendation without the UI appearing broken (fallback must have been verified working
-      before the demo, not relied on blindly).
+- [ ] A user can enter their interests (free text) and a location, and submit them.
+- [ ] The app geocodes the location and finds a real nearby place matching the interest via a
+      live OpenStreetMap query (not hardcoded).
+- [ ] The resulting recommendation names a specific real place (with address where available)
+      and explains why it fits the stated interest — not a generic, interchangeable response.
+- [ ] If the live OpenStreetMap lookup fails, a tested fallback (real, well-known places for the
+      demo city) produces a recommendation without the UI appearing broken — live data is always
+      attempted first.
 
 **Usability Criteria:**
 
-- [ ] The connect flow is a single, clear action — the user understands what will happen before
-      clicking "Connect."
-- [ ] The tailored recommendation is visually distinguished from generic content so it reads as
-      "this is for me," not a default list.
+- [ ] Submitting interests + location is a single, clear action with obvious inputs.
+- [ ] The recommendation is visually distinguished from generic content and clearly names a real
+      place, so it reads as "this is for me," not a default list.
 
 ---
 
@@ -199,9 +203,9 @@ a small number of personalized challenges; completing one gives a simple, satisf
 | ID     | Category      | Requirement                                                                 | Acceptance criterion                                                             |
 | ------ | ------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | NFR-01 | Performance   | Chat and feed interactions feel responsive during a live demo               | No visible lag/hang during a run-through rehearsal                              |
-| NFR-02 | Security      | API keys (Anthropic, Meta) are never committed to git                        | `.env` is git-ignored; `.env.example` contains placeholders only                 |
-| NFR-03 | Availability  | App runs reliably on a local machine for the full demo window                | Successful end-to-end rehearsal immediately before presenting                   |
-| NFR-04 | Data handling | Only team members' own accounts are used for the live Meta Graph API demo    | No real third-party user data is accessed; confirmed via Meta app Testers list  |
+| NFR-02 | Security      | API keys (Anthropic) are never committed to git                              | `.env` is git-ignored; `.env.example` contains placeholders only                 |
+| NFR-03 | Availability  | App runs reliably on a local machine for the full demo window                | Successful end-to-end rehearsal immediately before presenting, including the recommendation fallback path |
+| NFR-04 | Data handling | No third-party personal data is accessed; only the user's own stated interests/location are used | Confirmed no OAuth/account data is requested anywhere in the app |
 
 Accessibility, scalability, and formal security hardening are explicitly out of scope for today
 (see Section 3.2).
@@ -214,9 +218,10 @@ Accessibility, scalability, and formal security hardening are explicitly out of 
   present at 3:30.
 - Tech stack fixed: Next.js + TypeScript frontend, Express + TypeScript backend (already
   scaffolded in `frontend/` and `backend/`).
-- Meta Graph API usage is limited to Developer Mode with the team's own accounts registered as
-  Testers — no public App Review will be completed today.
 - Anthropic Claude API key provided by the hackathon organizers.
+- The public Overpass API (used for place search) is free shared infrastructure and can be
+  intermittently unreliable — mitigated with multi-mirror retries plus a real-places fallback
+  for the demo city (see Section 4.2 and Section 7).
 
 ---
 
@@ -224,7 +229,7 @@ Accessibility, scalability, and formal security hardening are explicitly out of 
 
 **Key data entities:**
 
-- User profile snapshot (from connected social account: basic profile + recent media)
+- User interest/location profile (stated directly by the user, session-scoped)
 - Chat messages / conversation history (session-scoped)
 - Peer feed posts (text, category, location tag, timestamp)
 - Challenges (generated text, status: pending/complete, reward/badge)
@@ -232,27 +237,27 @@ Accessibility, scalability, and formal security hardening are explicitly out of 
 **External integrations:**
 
 - Anthropic Claude API — chat responses, recommendation reasoning, challenge generation
-- Meta Graph API (Facebook/Instagram) — live OAuth connection, Developer Mode, team accounts as
-  Testers
+- OpenStreetMap Nominatim — free geocoding (location name → coordinates), no key required
+- OpenStreetMap Overpass API (multiple public mirrors) — free nearby-place search, no key
+  required; a curated real-places fallback covers the demo city if all mirrors are degraded
 
 **Data sensitivity:**
 
-- Live social data is personal data. Use only team members' own test accounts; do not persist
-  data beyond the demo session; keep all API keys out of version control.
+- No third-party account data is accessed. The user's stated interests/location are session-scoped
+  only; keep all API keys out of version control.
 
 ---
 
 ## 8. UX Requirements Summary
 
-- Users think of connecting their social account as "connecting," not "authenticating" or
-  "OAuth" — the UI language should reflect that.
+- Users should be able to get a recommendation in one simple step (state interests + location),
+  with no account-connection friction or OAuth language anywhere in the flow.
 - The peer feed should feel like "what's happening around me right now" (a Waze-like mental
   model), not a static noticeboard.
 - Challenges should feel optional and game-like (a Pokémon Go-style framing of exploring the
   real world for small wins), never graded or obligatory.
-- The highest-stakes moment in the whole product is the first recommendation shown right after
-  connecting a social account — it must feel specific and relevant immediately, or the core
-  "it knows me" promise falls flat.
+- The highest-stakes moment in the whole product is the first recommendation — it must name a
+  specific, real, relevant place immediately, or the "this understands me" promise falls flat.
 - Formal accessibility compliance is out of scope today, but basic readability/contrast should
   still be maintained.
 
