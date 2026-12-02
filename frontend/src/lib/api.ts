@@ -79,7 +79,7 @@ export interface Place {
 
 export interface RecommendationResult {
   recommendation: string;
-  place: Place;
+  places: Place[];
   personalized: boolean;
 }
 

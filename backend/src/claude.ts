@@ -74,21 +74,23 @@ with ONLY the single matching word, nothing else: ${CATEGORY_LIST.join(', ')}.`,
   return CATEGORY_LIST.includes(text) ? text : 'restaurant';
 }
 
-export async function generatePlaceRecommendation(interests: string, place: Place): Promise<string> {
+export async function generatePlaceRecommendations(interests: string, places: Place[]): Promise<string> {
+  const placesList = places
+    .map((p, i) => `${i + 1}. ${p.name}${p.address ? ` (${p.address})` : ''}, category: ${p.category}`)
+    .join('\n');
   const response = await client.messages.create({
     model: MODEL,
     max_tokens: 512,
     output_config: { effort: 'low' },
-    system: `You write a single warm, specific recommendation for a solo traveller using Go Solo.
-You're given a real nearby place (found via OpenStreetMap) and the traveller's stated
-interests. Reply with 2-3 sentences naming the specific place and explaining why it fits them.
-Do not invent details about the place beyond its name/address/category — keep it grounded.`,
+    system: `You write warm, specific recommendations for a solo traveller using Go Solo. You're
+given up to 3 real nearby places (found via OpenStreetMap) and the traveller's stated interests.
+Write one short, warm paragraph per place (1-2 sentences each), naming the specific place and
+explaining why it fits them. Do not invent details beyond name/address/category — keep it
+grounded. If only one place is given, just write about that one.`,
     messages: [
       {
         role: 'user',
-        content: `Traveller's stated interests: ${interests}\nReal nearby place: ${place.name}${
-          place.address ? ` (${place.address})` : ''
-        }, category: ${place.category}\n\nWrite the recommendation.`,
+        content: `Traveller's stated interests: ${interests}\nReal nearby places:\n${placesList}\n\nWrite the recommendations.`,
       },
     ],
   });

@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { classifyInterestCategory, generatePlaceRecommendation, correctLocationSpelling } from '../claude';
-import { geocodeLocation, findNearbyPlace, getFallbackPlace } from '../places';
+import { classifyInterestCategory, generatePlaceRecommendations, correctLocationSpelling } from '../claude';
+import { geocodeLocation, findNearbyPlaces, getFallbackPlace } from '../places';
 import { setUserProfile, userProfile, challenges } from '../store';
 
 const router = Router();
@@ -32,26 +32,27 @@ router.post('/', async (req, res) => {
     }
 
     const category = await classifyInterestCategory(interests);
-    let place = await findNearbyPlace(category, coords);
+    let places = await findNearbyPlaces(category, coords, 3);
 
-    if (!place) {
+    if (!places.length) {
       // Live Overpass lookup failed (shared public infra can have bad moments) —
       // fall back to a real, well-known place for the demo city rather than erroring.
-      place = getFallbackPlace(category, coords);
-      if (place) {
+      const fallback = getFallbackPlace(category, coords);
+      if (fallback) {
+        places = [fallback];
         console.warn(`Live place lookup failed for category=${category}, location="${location}" — using fallback place`);
       }
     }
 
-    if (!place) {
+    if (!places.length) {
       res.status(404).json({ error: 'No matching places found nearby — try a different interest or location.' });
       return;
     }
 
-    const recommendation = await generatePlaceRecommendation(interests, place);
+    const recommendation = await generatePlaceRecommendations(interests, places);
     setUserProfile({ interests, location: resolvedLocation });
 
-    res.json({ recommendation, place, personalized: true });
+    res.json({ recommendation, places, personalized: true });
   } catch (err) {
     console.error('recommendation error', err);
     res.status(500).json({ error: 'Could not generate a recommendation right now.' });

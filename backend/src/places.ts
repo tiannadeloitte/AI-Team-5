@@ -127,29 +127,11 @@ async function queryOverpass(query: string): Promise<{ elements: OverpassElement
   return null;
 }
 
-async function searchAtRadius(
-  category: string,
-  coords: Coordinates,
-  radiusMeters: number
-): Promise<Place | null> {
-  const tag = CATEGORY_TAGS[category] ?? { key: 'amenity', value: 'restaurant' };
-  const query = `[out:json][timeout:25];(node["${tag.key}"="${tag.value}"](around:${radiusMeters},${coords.lat},${coords.lon});way["${tag.key}"="${tag.value}"](around:${radiusMeters},${coords.lat},${coords.lon}););out center 8;`;
-
-  const data = await queryOverpass(query);
-  if (!data) return null;
-
-  const named = (data.elements ?? []).filter((el) => el.tags?.name);
-  if (!named.length) return null;
-
-  const el = named[Math.floor(Math.random() * named.length)];
-  if (!el) return null;
-
+function elementToPlace(el: OverpassElement, category: string): Place | null {
   const lat = el.lat ?? el.center?.lat;
   const lon = el.lon ?? el.center?.lon;
   if (lat === undefined || lon === undefined || !el.tags?.name) return null;
-
   const addrParts = [el.tags['addr:housenumber'], el.tags['addr:street']].filter(Boolean);
-
   return {
     name: el.tags.name,
     category,
@@ -159,14 +141,32 @@ async function searchAtRadius(
   };
 }
 
-// Tries a tight radius first (more locally relevant), then widens if nothing is
-// found — reduces false "nothing nearby" results without inventing fake places.
-export async function findNearbyPlace(category: string, coords: Coordinates): Promise<Place | null> {
+async function searchAtRadius(category: string, coords: Coordinates, radiusMeters: number): Promise<Place[]> {
+  const tag = CATEGORY_TAGS[category] ?? { key: 'amenity', value: 'restaurant' };
+  const query = `[out:json][timeout:25];(node["${tag.key}"="${tag.value}"](around:${radiusMeters},${coords.lat},${coords.lon});way["${tag.key}"="${tag.value}"](around:${radiusMeters},${coords.lat},${coords.lon}););out center 20;`;
+
+  const data = await queryOverpass(query);
+  if (!data) return [];
+
+  const places = (data.elements ?? [])
+    .map((el) => elementToPlace(el, category))
+    .filter((p): p is Place => p !== null);
+
+  // Dedupe by name and shuffle so repeated demo runs don't always show the same 3.
+  const seen = new Set<string>();
+  const unique = places.filter((p) => (seen.has(p.name) ? false : (seen.add(p.name), true)));
+  return unique.sort(() => Math.random() - 0.5);
+}
+
+// Tries a tight radius first (more locally relevant), then widens if fewer than
+// `limit` are found — reduces false "nothing nearby" results without inventing
+// fake places. Returns up to `limit` distinct real places.
+export async function findNearbyPlaces(category: string, coords: Coordinates, limit = 3): Promise<Place[]> {
   for (const radius of [2000, 5000]) {
-    const place = await searchAtRadius(category, coords, radius);
-    if (place) return place;
+    const places = await searchAtRadius(category, coords, radius);
+    if (places.length) return places.slice(0, limit);
   }
-  return null;
+  return [];
 }
 
 // Last-resort fallback for the demo: the public Overpass API is shared

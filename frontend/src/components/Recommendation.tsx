@@ -96,16 +96,23 @@ export default function Recommendation() {
             <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-teal to-coral flex items-center justify-center shrink-0">
               <Compass className="h-5 w-5 text-background" strokeWidth={2.5} />
             </div>
-            <div>
-              <h3 className="text-base font-extrabold brand-gradient-text leading-tight">{result.place.name}</h3>
-              {result.place.address && (
-                <p className="text-xs text-ink-dim flex items-center gap-1 mt-0.5">
-                  <MapPin className="h-3 w-3" /> {result.place.address}
-                </p>
-              )}
-            </div>
+            <h3 className="text-base font-extrabold brand-gradient-text leading-tight pt-2">
+              {result.places.length > 1 ? `${result.places.length} picks for you` : result.places[0]?.name}
+            </h3>
           </div>
-          <p className="text-sm text-ink leading-relaxed mt-3">{result.recommendation}</p>
+          <p className="text-sm text-ink leading-relaxed mt-3 whitespace-pre-line">{result.recommendation}</p>
+
+          {result.places.length > 1 && (
+            <div className="mt-3 pt-3 border-t border-border-soft space-y-1.5">
+              {result.places.map((p) => (
+                <p key={p.name} className="text-xs text-ink-dim flex items-center gap-1">
+                  <MapPin className="h-3 w-3 shrink-0" />
+                  <span className="font-semibold text-ink">{p.name}</span>
+                  {p.address && <span>— {p.address}</span>}
+                </p>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

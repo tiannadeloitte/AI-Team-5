@@ -209,7 +209,7 @@ export default function CreatorDiscovery({ location }: { location: string }) {
           <div className="rounded-2xl border border-teal/30 bg-teal/10 p-3 animate-pop">
             <div className="flex items-center gap-2 mb-1">
               <Compass className="h-3.5 w-3.5 text-teal shrink-0" />
-              <span className="text-xs font-bold text-ink">{pasteResult.place.name}</span>
+              <span className="text-xs font-bold text-ink">{pasteResult.places[0]?.name}</span>
             </div>
             <p className="text-xs text-ink leading-snug">{pasteResult.recommendation}</p>
           </div>
