@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Target, CheckCircle2, PartyPopper, MapPin, Sparkles } from 'lucide-react';
+import { Target, CheckCircle2, PartyPopper, MapPin, Sparkles, RotateCcw } from 'lucide-react';
 import { getChallenges, completeChallenge, getUserProfile, setUserProfile, type Challenge } from '@/lib/api';
 
 export default function Challenges() {
@@ -38,6 +38,13 @@ export default function Challenges() {
       setSubmitting(false);
       setLoading(false);
     }
+  }
+
+  function handleReset() {
+    setArea('');
+    setGoals('');
+    setChallenges([]);
+    setNeedsProfile(true);
   }
 
   async function handleComplete(id: string) {
@@ -111,6 +118,14 @@ export default function Challenges() {
           <span className="text-sm font-bold text-teal">
             {completedCount}/{challenges.length}
           </span>
+          <button
+            onClick={handleReset}
+            aria-label="New challenges"
+            title="Get new challenges based on new preferences"
+            className="h-8 w-8 rounded-full bg-panel-2 border border-border-soft text-ink-dim hover:text-teal hover:border-teal transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
