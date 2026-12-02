@@ -35,6 +35,25 @@ export async function askCompanion(
   return extractText(response.content);
 }
 
+// Nominatim does no fuzzy/typo matching at all — a genuine misspelling like
+// "shordich" returns zero results. Claude corrects likely typos/shorthand before
+// geocoding, biased toward London since that's this build's demo city.
+export async function correctLocationSpelling(location: string): Promise<string> {
+  const response = await client.messages.create({
+    model: MODEL,
+    max_tokens: 30,
+    output_config: { effort: 'low' },
+    system: `You correct likely typos or shorthand in a place name for a travel app's geocoding step.
+The user is most likely referring to a London (UK) area, neighbourhood, or landmark unless they
+clearly name a different city/country. If the input is already a reasonable real place name, return
+it unchanged. Reply with ONLY the corrected location text — no explanation, no punctuation beyond
+what the place name itself needs.`,
+    messages: [{ role: 'user', content: location }],
+  });
+  const corrected = extractText(response.content).trim();
+  return corrected || location;
+}
+
 export async function classifyInterestCategory(interests: string): Promise<string> {
   const response = await client.messages.create({
     model: MODEL,

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { classifyInterestCategory, generatePlaceRecommendation } from '../claude';
+import { classifyInterestCategory, generatePlaceRecommendation, correctLocationSpelling } from '../claude';
 import { geocodeLocation, findNearbyPlace, getFallbackPlace } from '../places';
 import { setUserProfile, userProfile } from '../store';
 
@@ -14,7 +14,18 @@ router.post('/', async (req, res) => {
       return;
     }
 
-    const coords = await geocodeLocation(location);
+    // Always normalize through Claude first — Nominatim does no fuzzy/typo matching,
+    // and a misspelling can silently match a wrong, unrelated place elsewhere in the
+    // world rather than failing outright, so retrying only "on failure" isn't enough.
+    const resolvedLocation = await correctLocationSpelling(location);
+    let coords = await geocodeLocation(resolvedLocation);
+
+    // If the normalized name still doesn't geocode, fall back to the raw input
+    // in case Claude's correction was itself off.
+    if (!coords && resolvedLocation.toLowerCase() !== location.toLowerCase()) {
+      coords = await geocodeLocation(location);
+    }
+
     if (!coords) {
       res.status(404).json({ error: `Could not find a location matching "${location}". Try a nearby city or area name.` });
       return;
@@ -38,7 +49,7 @@ router.post('/', async (req, res) => {
     }
 
     const recommendation = await generatePlaceRecommendation(interests, place);
-    setUserProfile({ interests, location });
+    setUserProfile({ interests, location: resolvedLocation });
 
     res.json({ recommendation, place, personalized: true });
   } catch (err) {

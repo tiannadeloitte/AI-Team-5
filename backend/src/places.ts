@@ -43,14 +43,50 @@ const CATEGORY_TAGS: Record<string, { key: string; value: string }> = {
 
 export const CATEGORY_LIST = Object.keys(CATEGORY_TAGS);
 
+const LONDON_CENTER: Coordinates = { lat: 51.5074, lon: -0.1278 };
+
+// Haversine distance in km.
+function distanceKm(a: Coordinates, b: Coordinates): number {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+  const lat1 = (a.lat * Math.PI) / 180;
+  const lat2 = (b.lat * Math.PI) / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+interface NominatimResult {
+  lat: string;
+  lon: string;
+  importance?: number;
+}
+
+// Plain viewbox biasing (bounded=0) turned out too blunt: it pulled genuinely
+// different cities (e.g. "manchester") toward an obscure London street of the
+// same name, overriding the real, far-more-important global match. Instead:
+// take Nominatim's own unbiased ranking of several candidates, and only prefer
+// a London one over the top result when it's a genuinely close competitor by
+// importance (e.g. "camden" -> Camden NJ 0.58 vs London Camden 0.566 — a real
+// tie) rather than an obscure long-tail match (e.g. a side street vs a whole city).
 export async function geocodeLocation(location: string): Promise<Coordinates | null> {
-  const url = `${NOMINATIM_URL}?q=${encodeURIComponent(location)}&format=json&limit=1`;
+  const url = `${NOMINATIM_URL}?q=${encodeURIComponent(location)}&format=jsonv2&limit=8`;
   const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
   if (!res.ok) return null;
-  const data = (await res.json()) as Array<{ lat: string; lon: string }>;
-  const first = data[0];
-  if (!first) return null;
-  return { lat: parseFloat(first.lat), lon: parseFloat(first.lon) };
+  const data = (await res.json()) as NominatimResult[];
+  const top = data[0];
+  if (!top) return null;
+
+  const topCoords: Coordinates = { lat: parseFloat(top.lat), lon: parseFloat(top.lon) };
+  if (distanceKm(topCoords, LONDON_CENTER) <= 40) return topCoords;
+
+  const topImportance = top.importance ?? 0;
+  const londonCandidate = data
+    .slice(1)
+    .map((r) => ({ coords: { lat: parseFloat(r.lat), lon: parseFloat(r.lon) }, importance: r.importance ?? 0 }))
+    .find((r) => distanceKm(r.coords, LONDON_CENTER) <= 40 && topImportance - r.importance <= 0.1);
+
+  return londonCandidate ? londonCandidate.coords : topCoords;
 }
 
 interface OverpassElement {
@@ -180,20 +216,6 @@ const LONDON_FALLBACKS: Record<string, Place> = {
     address: '21 New Globe Walk, London SE1 9DT',
   },
 };
-
-const LONDON_CENTER: Coordinates = { lat: 51.5074, lon: -0.1278 };
-
-// Haversine distance in km — used instead of string-matching the user's raw input
-// (e.g. "Camden Town" has no literal "London" in it but is clearly in London).
-function distanceKm(a: Coordinates, b: Coordinates): number {
-  const R = 6371;
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
-  const lat1 = (a.lat * Math.PI) / 180;
-  const lat2 = (b.lat * Math.PI) / 180;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
 
 // Matches on the GEOCODED coordinates (real lat/lon from Nominatim), not the raw
 // text the user typed — covers any London neighbourhood/landmark/postcode, however
