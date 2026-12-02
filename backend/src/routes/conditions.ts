@@ -58,9 +58,31 @@ async function getTubeStatus() {
   }));
 }
 
+interface PoliceCrime {
+  category: string;
+  location: { latitude: string; longitude: string; street?: { name?: string } };
+}
+
+async function getIncidents() {
+  const url = `https://data.police.uk/api/crimes-street/all-crime?lat=${LAT}&lng=${LON}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  if (!res.ok) return null;
+  const data = (await res.json()) as PoliceCrime[];
+  return data.slice(0, 20).map((c) => ({
+    category: c.category.replace(/-/g, ' '),
+    street: c.location.street?.name,
+    lat: parseFloat(c.location.latitude),
+    lon: parseFloat(c.location.longitude),
+  }));
+}
+
 router.get('/', async (_req, res) => {
-  const [weather, tube] = await Promise.all([getWeather().catch(() => null), getTubeStatus().catch(() => null)]);
-  res.json({ weather, tube });
+  const [weather, tube, incidents] = await Promise.all([
+    getWeather().catch(() => null),
+    getTubeStatus().catch(() => null),
+    getIncidents().catch(() => null),
+  ]);
+  res.json({ weather, tube, incidents });
 });
 
 export default router;

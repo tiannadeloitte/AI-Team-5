@@ -1,9 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
-import type { FeedPost } from '@/lib/api';
+import { getConditions, type FeedPost, type Incident } from '@/lib/api';
 
 // Demo city centre (London) — used as a fallback only for posts whose location
 // didn't geocode (free public API can be flaky). Posts with real lat/lon from the
@@ -44,7 +45,24 @@ function pinIcon(category: FeedPost['category']) {
   });
 }
 
+function incidentIcon() {
+  return L.divIcon({
+    html: `<div style="font-size:16px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))">🚨</div>`,
+    className: '',
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+  });
+}
+
 export default function FeedMap({ posts }: { posts: FeedPost[] }) {
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+
+  useEffect(() => {
+    getConditions()
+      .then((c) => setIncidents(c.incidents ?? []))
+      .catch(() => setIncidents([]));
+  }, []);
+
   return (
     <div className="h-48 w-full rounded-2xl overflow-hidden border border-border-soft brand-glow-ring">
       <MapContainer center={CENTER} zoom={13} scrollWheelZoom={false} className="h-full w-full">
@@ -58,6 +76,21 @@ export default function FeedMap({ posts }: { posts: FeedPost[] }) {
               <strong>{p.location}</strong>
               <br />
               {p.text}
+            </Popup>
+          </Marker>
+        ))}
+        {incidents.map((inc, i) => (
+          <Marker key={i} position={[inc.lat, inc.lon]} icon={incidentIcon()}>
+            <Popup>
+              <strong>Police-reported: {inc.category}</strong>
+              {inc.street && (
+                <>
+                  <br />
+                  {inc.street}
+                </>
+              )}
+              <br />
+              <em>Source: data.police.uk</em>
             </Popup>
           </Marker>
         ))}

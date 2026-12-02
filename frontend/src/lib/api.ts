@@ -130,9 +130,17 @@ export interface TubeLine {
   status: string;
 }
 
+export interface Incident {
+  category: string;
+  street?: string;
+  lat: number;
+  lon: number;
+}
+
 export interface Conditions {
   weather: Weather | null;
   tube: TubeLine[] | null;
+  incidents: Incident[] | null;
 }
 
 export async function getConditions(): Promise<Conditions> {
