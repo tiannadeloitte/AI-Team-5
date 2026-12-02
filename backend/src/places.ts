@@ -181,7 +181,24 @@ const LONDON_FALLBACKS: Record<string, Place> = {
   },
 };
 
-export function getFallbackPlace(category: string, location: string): Place | null {
-  if (!/london/i.test(location)) return null;
+const LONDON_CENTER: Coordinates = { lat: 51.5074, lon: -0.1278 };
+
+// Haversine distance in km — used instead of string-matching the user's raw input
+// (e.g. "Camden Town" has no literal "London" in it but is clearly in London).
+function distanceKm(a: Coordinates, b: Coordinates): number {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+  const lat1 = (a.lat * Math.PI) / 180;
+  const lat2 = (b.lat * Math.PI) / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+// Matches on the GEOCODED coordinates (real lat/lon from Nominatim), not the raw
+// text the user typed — covers any London neighbourhood/landmark/postcode, however
+// phrased, as long as it actually geocoded somewhere within Greater London.
+export function getFallbackPlace(category: string, coords: Coordinates): Place | null {
+  if (distanceKm(coords, LONDON_CENTER) > 30) return null;
   return LONDON_FALLBACKS[category] ?? LONDON_FALLBACKS.restaurant ?? null;
 }

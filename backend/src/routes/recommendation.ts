@@ -26,7 +26,7 @@ router.post('/', async (req, res) => {
     if (!place) {
       // Live Overpass lookup failed (shared public infra can have bad moments) —
       // fall back to a real, well-known place for the demo city rather than erroring.
-      place = getFallbackPlace(category, location);
+      place = getFallbackPlace(category, coords);
       if (place) {
         console.warn(`Live place lookup failed for category=${category}, location="${location}" — using fallback place`);
       }
