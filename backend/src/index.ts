@@ -5,6 +5,7 @@ import chatRouter from './routes/chat';
 import feedRouter from './routes/feed';
 import challengesRouter from './routes/challenges';
 import recommendationRouter from './routes/recommendation';
+import conditionsRouter from './routes/conditions';
 
 dotenv.config();
 
@@ -20,6 +21,7 @@ app.use('/api/chat', chatRouter);
 app.use('/api/feed', feedRouter);
 app.use('/api/challenges', challengesRouter);
 app.use('/api/recommendation', recommendationRouter);
+app.use('/api/conditions', conditionsRouter);
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {

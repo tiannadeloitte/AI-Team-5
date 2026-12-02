@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ShieldAlert, PartyPopper, Users, MapPin, Send } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { getFeed, postToFeed, type FeedPost } from '@/lib/api';
+import ConditionsBar from './ConditionsBar';
 
 // Leaflet touches `window` at import time, which breaks Next.js's server render
 // of this client component — load it client-side only.
@@ -47,6 +48,7 @@ export default function Feed() {
 
   return (
     <div className="flex flex-col gap-4">
+      <ConditionsBar />
       <div className="glass-panel rounded-3xl p-5 space-y-3 brand-glow-ring">
         <div className="flex gap-2">
           {(Object.keys(CATEGORY_META) as FeedPost['category'][]).map((key) => {

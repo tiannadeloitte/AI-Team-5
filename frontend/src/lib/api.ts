@@ -118,3 +118,25 @@ export async function setUserProfile(profile: UserProfile): Promise<UserProfile 
   const data = await res.json();
   return data.profile as UserProfile | null;
 }
+
+export interface Weather {
+  tempC: number;
+  label: string;
+  emoji: string;
+}
+
+export interface TubeLine {
+  name: string;
+  status: string;
+}
+
+export interface Conditions {
+  weather: Weather | null;
+  tube: TubeLine[] | null;
+}
+
+export async function getConditions(): Promise<Conditions> {
+  const res = await fetch(`${API_URL}/api/conditions`);
+  if (!res.ok) throw new Error('Failed to load conditions');
+  return res.json();
+}
