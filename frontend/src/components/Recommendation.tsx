@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Sparkles, MapPin, Compass, AlertCircle } from 'lucide-react';
+import { Sparkles, MapPin, Compass, AlertCircle, ExternalLink } from 'lucide-react';
 import { getRecommendation, type RecommendationResult } from '@/lib/api';
 import CreatorDiscovery from './CreatorDiscovery';
 
@@ -11,6 +11,11 @@ export default function Recommendation() {
   const [result, setResult] = useState<RecommendationResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function tripAdvisorUrl() {
+    const query = [interests, location].filter((s) => s.trim()).join(' in ');
+    return `https://www.tripadvisor.co.uk/Search?q=${encodeURIComponent(query)}`;
+  }
 
   async function handleSubmit() {
     if (!interests.trim() || !location.trim() || loading) return;
@@ -64,6 +69,18 @@ export default function Recommendation() {
         >
           {loading ? 'Finding something…' : 'Get a recommendation'}
         </button>
+
+        {interests.trim() && location.trim() && (
+          <a
+            href={tripAdvisorUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 w-full rounded-2xl bg-panel-2 border border-border-soft text-ink px-4 py-2.5 text-sm font-semibold hover:border-teal hover:text-teal transition-colors"
+          >
+            <ExternalLink className="h-4 w-4" />
+            See more on Tripadvisor
+          </a>
+        )}
       </div>
 
       {error && (
