@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { classifyInterestCategory, generatePlaceRecommendation } from '../claude';
-import { geocodeLocation, findNearbyPlace } from '../places';
+import { geocodeLocation, findNearbyPlace, getFallbackPlace } from '../places';
 import { setUserProfile, userProfile } from '../store';
 
 const router = Router();
@@ -21,7 +21,16 @@ router.post('/', async (req, res) => {
     }
 
     const category = await classifyInterestCategory(interests);
-    const place = await findNearbyPlace(category, coords);
+    let place = await findNearbyPlace(category, coords);
+
+    if (!place) {
+      // Live Overpass lookup failed (shared public infra can have bad moments) —
+      // fall back to a real, well-known place for the demo city rather than erroring.
+      place = getFallbackPlace(category, location);
+      if (place) {
+        console.warn(`Live place lookup failed for category=${category}, location="${location}" — using fallback place`);
+      }
+    }
 
     if (!place) {
       res.status(404).json({ error: 'No matching places found nearby — try a different interest or location.' });
